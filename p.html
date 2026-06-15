@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zone Cyber Panel</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    font-family:'Orbitron', sans-serif;
+    background:#02030a;
+    color:#fff;
+}
+
+.bg{
+    position:fixed;
+    width:100%;
+    height:100%;
+    z-index:-1;
+    background: radial-gradient(circle at 20% 20%, #0066ff33, transparent 40%),
+                radial-gradient(circle at 80% 70%, #001a6633, transparent 40%);
+}
+
+/* LOGIN */
+.login{
+    width:360px;
+    margin:120px auto;
+    padding:25px;
+    background:#070b18;
+    border:1px solid #111a2e;
+    border-radius:14px;
+}
+
+input,select,button{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border-radius:10px;
+    border:1px solid #14223d;
+    background:#0b1220;
+    color:#fff;
+}
+
+button{
+    background:linear-gradient(90deg,#0033ff,#0066ff);
+    border:none;
+    cursor:pointer;
+}
+
+/* PANEL */
+.panel{
+    width:900px;
+    margin:30px auto;
+}
+
+/* TOP BAR */
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    color:#00aaff;
+    font-size:14px;
+    margin-bottom:10px;
+}
+
+/* TABS */
+.tabs{
+    display:flex;
+    background:#070b18;
+    border-radius:12px;
+    overflow:hidden;
+}
+
+.tab{
+    flex:1;
+    text-align:center;
+    padding:12px;
+    cursor:pointer;
+    color:#aaa;
+}
+
+.tab.active{
+    background:#0d1b33;
+    color:#00aaff;
+}
+
+/* CARD */
+.card{
+    background:#070b18;
+    border:1px solid #111a2e;
+    padding:14px;
+    margin-top:10px;
+    border-radius:12px;
+}
+
+.status{
+    padding:4px 8px;
+    border-radius:8px;
+    font-size:12px;
+}
+
+.active{background:#0033ff33;color:#00aaff;}
+.inactive{background:#222;color:#777;}
+
+.hidden{display:none;}
+
+</style>
+</head>
+
+<body>
+
+<div class="bg"></div>
+
+<!-- LOGIN -->
+<div class="login" id="loginBox">
+    <h2 style="text-align:center;color:#00aaff">ZONE PANEL</h2>
+    <input id="key" type="password" placeholder="Access Key">
+    <button onclick="login()">ENTER</button>
+</div>
+
+<!-- PANEL -->
+<div class="panel hidden" id="panel">
+
+    <div class="topbar">
+        <div>Zone Cyber Panel</div>
+        <div>KEY TIME: <span id="keytime"></span></div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="show('gen')">GENERATE</div>
+        <div class="tab" id="tab2" onclick="show('hist')">HISTORY</div>
+    </div>
+
+    <!-- GENERATE -->
+    <div id="gen">
+
+        <input id="name" placeholder="Wire Name">
+
+        <select id="country">
+            <option>Turkey</option>
+            <option>Germany</option>
+            <option>UAE</option>
+            <option>Iran</option>
+        </select>
+
+        <select id="gb">
+            <option>1GB</option>
+            <option>10GB</option>
+            <option>25GB</option>
+            <option>100GB</option>
+        </select>
+
+        <button onclick="generate()">GENERATE</button>
+
+    </div>
+
+    <!-- HISTORY -->
+    <div id="hist" class="hidden"></div>
+
+</div>
+
+<script>
+
+/* DATA */
+let wires = [];
+
+/* KEY TIMER */
+let keyTime = 30 * 24 * 60 * 60;
+let keyRunning = true;
+
+/* LOGIN */
+function login(){
+    if(document.getElementById("key").value === "ZonePanel"){
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("panel").classList.remove("hidden");
+        startKeyTimer();
+        render();
+    }
+}
+
+/* KEY TIMER (DAY + TIME) */
+function startKeyTimer(){
+    setInterval(()=>{
+
+        if(keyRunning && keyTime > 0){
+            keyTime--;
+        }
+
+        let d = Math.floor(keyTime / (24*3600));
+        let h = Math.floor((keyTime % (24*3600)) / 3600);
+        let m = Math.floor((keyTime % 3600) / 60);
+        let s = keyTime % 60;
+
+        document.getElementById("keytime").innerText =
+        `Days: ${d} | ${h}H ${m}M ${s}S`;
+
+        if(keyTime <= 0){
+            document.getElementById("keytime").innerText = "EXPIRED";
+            keyRunning = false;
+        }
+
+    },1000);
+}
+
+/* TAB */
+function show(t){
+
+    document.getElementById("gen").classList.add("hidden");
+    document.getElementById("hist").classList.add("hidden");
+
+    document.getElementById("tab1").classList.remove("active");
+    document.getElementById("tab2").classList.remove("active");
+
+    if(t === "gen"){
+        document.getElementById("gen").classList.remove("hidden");
+        document.getElementById("tab1").classList.add("active");
+    }
+
+    if(t === "hist"){
+        document.getElementById("hist").classList.remove("hidden");
+        document.getElementById("tab2").classList.add("active");
+        render();
+    }
+}
+
+/* GENERATE */
+function generate(){
+
+    let name = document.getElementById("name").value || "Wire";
+    let country = document.getElementById("country").value;
+    let gb = document.getElementById("gb").value;
+
+    wires.push({
+        name,
+        country,
+        gb,
+        remaining: 30*24*60*60,
+        active: true
+    });
+
+    show("hist");
+}
+
+/* FORMAT */
+function format(s){
+    let d=Math.floor(s/(24*3600));
+    let h=Math.floor((s%(24*3600))/3600);
+    let m=Math.floor((s%3600)/60);
+    let sec=s%60;
+    return `${d}D ${h}H ${m}M ${sec}S`;
+}
+
+/* TOGGLE WIRE */
+function toggleWire(i){
+    wires[i].active = !wires[i].active;
+    render();
+}
+
+/* DELETE */
+function del(i){
+    wires.splice(i,1);
+    render();
+}
+
+/* DOWNLOAD */
+function download(w){
+
+let conf =
+`[Interface]
+PrivateKey = ANtLVnSqE1T4AzBo0g0vgKlGSBhiwKYeWLQ1O0xoUW4=
+Address = 10.8.0.39/32
+DNS = 1.1.1.1
+
+[Peer]
+PublicKey = ANtLVnSqE1T4AzBo0g0vgKlGSBhiwKYeWLQ1O0xoUW4=
+Endpoint = 162.159.192.14:955
+AllowedIPs = 0.0.0.0/0
+PersistentKeepalive = 25
+`;
+
+let blob = new Blob([conf], {type:"text/plain"});
+let a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = w.name + ".conf";
+a.click();
+
+}
+
+/* RENDER */
+function render(){
+
+    let h = document.getElementById("hist");
+    h.innerHTML = "";
+
+    if(wires.length === 0){
+        h.innerHTML = "<p style='color:#777'>No Wires Created</p>";
+        return;
+    }
+
+    wires.forEach((w,i)=>{
+
+        let div = document.createElement("div");
+        div.className = "card";
+
+        div.innerHTML = `
+            <b>${w.name}</b><br>
+            Country: ${w.country} | GB: ${w.gb}<br>
+            Time Left: ${format(w.remaining)}<br><br>
+
+            ${w.active
+                ? `<span class="status active">Active</span>`
+                : `<span class="status inactive">Not Active</span>`}
+
+            <br><br>
+
+            <button onclick="toggleWire(${i})">
+                ${w.active ? "TURN OFF" : "TURN ON"}
+            </button>
+
+            <button onclick="download(wires[${i}])">DOWNLOAD</button>
+            <button onclick="del(${i})">DELETE</button>
+        `;
+
+        h.appendChild(div);
+    });
+}
+
+/* TIMER LOOP */
+setInterval(()=>{
+
+    wires.forEach(w=>{
+        if(w.active && w.remaining > 0){
+            w.remaining--;
+        }
+    });
+
+    render();
+
+},1000);
+
+</script>
+
+</body>
+</html>
